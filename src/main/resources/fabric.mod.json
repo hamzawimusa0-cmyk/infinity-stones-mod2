@@ -2,21 +2,20 @@
   "schemaVersion": 1,
   "id": "infinity_stones",
   "version": "${version}",
-  "name": "Infinity Stones Mod",
-  "description": "Five elemental Infinity Stones with unique status effects for Minecraft 1.21.1.",
+  "name": "Infinity Stones",
+  "description": "Five Infinity Stones spawning via random meteors with broadcast coordinates.",
   "authors": [
-    "Hamza"
+    "TAMARA501"
   ],
-  "contact": {},
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
     "main": [
-      "com.hamza.infinitystones.InfinityStonesMod"
+      "TAMARA501.InfinityStonesMod"
     ]
   },
   "depends": {
-    "fabricloader": ">=0.16.9",
+    "fabricloader": ">=0.16.0",
     "minecraft": "~1.21.1",
     "java": ">=21",
     "fabric-api": "*"
