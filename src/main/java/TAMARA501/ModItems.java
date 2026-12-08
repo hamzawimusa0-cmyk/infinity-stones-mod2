@@ -3,16 +3,36 @@ package TAMARA501;
 import net.minecraft.item.Item;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
+import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 
 public class ModItems {
     public static final String MOD_ID = "infinity_stones";
 
-    public static final Item SPACE_STONE = registerItem("space_stone", new Item(new Item.Settings()));
-    public static final Item POWER_STONE = registerItem("power_stone", new Item(new Item.Settings()));
-    public static final Item REALITY_STONE = registerItem("reality_stone", new Item(new Item.Settings()));
-    public static final Item TIME_STONE = registerItem("time_stone", new Item(new Item.Settings()));
-    public static final Item SOUL_STONE = registerItem("soul_stone", new Item(new Item.Settings()));
+    public static final Item SPACE_STONE = registerItem(
+            "space_stone",
+            new InfinityStoneItem(new Item.Settings(), Formatting.AQUA, false, false, true, false, false)
+    );
+
+    public static final Item POWER_STONE = registerItem(
+            "power_stone",
+            new InfinityStoneItem(new Item.Settings(), Formatting.DARK_PURPLE, false, false, false, false, true)
+    );
+
+    public static final Item REALITY_STONE = registerItem(
+            "reality_stone",
+            new InfinityStoneItem(new Item.Settings(), Formatting.RED, true, false, false, false, false)
+    );
+
+    public static final Item TIME_STONE = registerItem(
+            "time_stone",
+            new InfinityStoneItem(new Item.Settings(), Formatting.GREEN, false, true, false, false, false)
+    );
+
+    public static final Item SOUL_STONE = registerItem(
+            "soul_stone",
+            new InfinityStoneItem(new Item.Settings(), Formatting.GOLD, false, true, false, true, false)
+    );
 
     private static Item registerItem(String name, Item item) {
         return Registry.register(Registries.ITEM, Identifier.of(MOD_ID, name), item);
