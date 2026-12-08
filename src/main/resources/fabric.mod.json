@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "infinity_stones",
+  "version": "${version}",
+  "name": "Infinity Stones Mod",
+  "description": "Five elemental Infinity Stones with unique status effects for Minecraft 1.21.1.",
+  "authors": [
+    "Hamza"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.hamza.infinitystones.InfinityStonesMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.9",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
