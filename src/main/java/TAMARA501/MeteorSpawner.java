@@ -189,8 +189,15 @@ public class MeteorSpawner {
         List<ServerPlayerEntity> players = overworld.getPlayers();
         ServerPlayerEntity targetPlayer = players.get(RANDOM.nextInt(players.size()));
 
-        int offsetX = RANDOM.nextInt(401) - 200;
-        int offsetZ = RANDOM.nextInt(401) - 200;
+int minDist = 300;
+int maxDist = 550;
+
+int distX = minDist + RANDOM.nextInt(maxDist - minDist + 1);
+int distZ = minDist + RANDOM.nextInt(maxDist - minDist + 1);
+
+int offsetX = RANDOM.nextBoolean() ? distX : -distX;
+int offsetZ = RANDOM.nextBoolean() ? distZ : -distZ;
+        
 
         int x = targetPlayer.getBlockX() + offsetX;
         int z = targetPlayer.getBlockZ() + offsetZ;
