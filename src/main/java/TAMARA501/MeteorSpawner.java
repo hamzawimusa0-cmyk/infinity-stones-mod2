@@ -1,11 +1,17 @@
 package TAMARA501;
 
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.command.CommandSource;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.command.CommandManager;
+import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
@@ -18,6 +24,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 
 public class MeteorSpawner {
@@ -38,10 +45,96 @@ public class MeteorSpawner {
             ModItems.SOUL_STONE
     );
 
+    private static final SuggestionProvider<ServerCommandSource> STONE_SUGGESTIONS = (context, builder) ->
+            CommandSource.suggestMatching(List.of("space", "power", "reality", "time", "soul", "random"), builder);
+
     public static void init() {
         ServerLifecycleEvents.SERVER_STARTED.register(MeteorSpawner::onServerStarted);
         ServerLifecycleEvents.SERVER_STOPPING.register(MeteorSpawner::onServerStopping);
         ServerTickEvents.END_SERVER_TICK.register(MeteorSpawner::onServerTick);
+        registerCommands();
+    }
+
+    private static void registerCommands() {
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+                dispatcher.register(CommandManager.literal("meteor")
+                        .requires(source -> source.hasPermissionLevel(2))
+                        .executes(context -> summonMeteorForSource(context.getSource(), "random"))
+                        .then(CommandManager.argument("stone", StringArgumentType.word())
+                                .suggests(STONE_SUGGESTIONS)
+                                .executes(context -> {
+                                    String stoneArg = StringArgumentType.getString(context, "stone");
+                                    return summonMeteorForSource(context.getSource(), stoneArg);
+                                })))
+        );
+    }
+
+    private static int summonMeteorForSource(ServerCommandSource source, String stoneArg) {
+        ServerWorld world = source.getWorld();
+        if (world == null) {
+            source.sendError(Text.literal("❌ تعذر الوصول إلى العالم."));
+            return 0;
+        }
+
+        Item chosenStone = resolveStone(stoneArg);
+        if (chosenStone == null) {
+            source.sendError(Text.literal("❌ نوع الحجر غير معروف. استخدم: space, power, reality, time, soul, random"));
+            return 0;
+        }
+
+        int centerX;
+        int centerZ;
+        if (source.getPlayer() != null) {
+            ServerPlayerEntity player = source.getPlayer();
+            centerX = player.getBlockX() + (RANDOM.nextInt(31) - 15);
+            centerZ = player.getBlockZ() + (RANDOM.nextInt(31) - 15);
+        } else {
+            centerX = (int) Math.floor(source.getPosition().x);
+            centerZ = (int) Math.floor(source.getPosition().z);
+        }
+
+        int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, centerX, centerZ);
+        spawnMeteorAt(source.getServer(), world, centerX, y, centerZ, chosenStone);
+        source.sendFeedback(() -> Text.literal("✅ تم استدعاء نيزك بالحجر المطلوب عند X: " + centerX + " | Y: " + y + " | Z: " + centerZ), true);
+        return 1;
+    }
+
+    private static Item resolveStone(String stoneArg) {
+        if (stoneArg == null || stoneArg.isBlank() || stoneArg.equalsIgnoreCase("random")) {
+            return STONES.get(RANDOM.nextInt(STONES.size()));
+        }
+        return switch (stoneArg.toLowerCase(Locale.ROOT)) {
+            case "space", "space_stone" -> ModItems.SPACE_STONE;
+            case "power", "power_stone" -> ModItems.POWER_STONE;
+            case "reality", "reality_stone" -> ModItems.REALITY_STONE;
+            case "time", "time_stone" -> ModItems.TIME_STONE;
+            case "soul", "soul_stone" -> ModItems.SOUL_STONE;
+            default -> null;
+        };
+    }
+
+    private static void spawnMeteorAt(MinecraftServer server, ServerWorld world, int x, int y, int z, Item chosenStone) {
+        // انفجار بدون نار (createFire = false)
+        world.createExplosion(
+                null,
+                null,
+                null,
+                x + 0.5,
+                y + 0.5,
+                z + 0.5,
+                3.0f,
+                false,
+                World.ExplosionSourceType.NONE
+        );
+
+        ItemEntity stoneEntity = new ItemEntity(world, x + 0.5, y + 1.0, z + 0.5, new ItemStack(chosenStone));
+        stoneEntity.setGlowing(true);
+        world.spawnEntity(stoneEntity);
+
+        Text announcement = Text.literal(
+                "☄️ سقط نيزك جديد! الإحداثيات: X: " + x + " | Y: " + y + " | Z: " + z
+        );
+        server.getPlayerManager().broadcast(announcement, false);
     }
 
     private static void onServerStarted(MinecraftServer server) {
@@ -52,7 +145,6 @@ public class MeteorSpawner {
             try {
                 String content = Files.readString(stateFile, StandardCharsets.UTF_8).trim();
                 long savedTarget = Long.parseLong(content);
-                // إذا كان الموعد المحفوظ في المستقبل نكمل عليه، وإلا نضبط موعد جديد بعد 5 أيام
                 nextMeteorTimeMs = (savedTarget > now) ? savedTarget : (now + COOLDOWN_MS);
             } catch (Exception e) {
                 nextMeteorTimeMs = now + COOLDOWN_MS;
@@ -70,7 +162,6 @@ public class MeteorSpawner {
     private static void onServerTick(MinecraftServer server) {
         long now = System.currentTimeMillis();
 
-        // حفظ دوري كل 20 ثانية (400 tick) حتى لا يضيع الوقت لو انطفأت اللعبة فجأة
         saveTickCounter++;
         if (saveTickCounter >= 400) {
             saveTickCounter = 0;
@@ -87,7 +178,6 @@ public class MeteorSpawner {
             return;
         }
 
-        // جدولة النيزك القادم بعد 5 أيام حقيقية
         nextMeteorTimeMs = now + COOLDOWN_MS;
         saveState(server);
 
@@ -106,28 +196,8 @@ public class MeteorSpawner {
         int z = targetPlayer.getBlockZ() + offsetZ;
         int y = overworld.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z);
 
-        // انفجار بدون نار (createFire = false)
-        overworld.createExplosion(
-                null,
-                null,
-                null,
-                x + 0.5,
-                y + 0.5,
-                z + 0.5,
-                3.0f,
-                false,
-                World.ExplosionSourceType.NONE
-        );
-
         Item chosenStone = STONES.get(RANDOM.nextInt(STONES.size()));
-        ItemEntity stoneEntity = new ItemEntity(overworld, x + 0.5, y + 1.0, z + 0.5, new ItemStack(chosenStone));
-        stoneEntity.setGlowing(true);
-        overworld.spawnEntity(stoneEntity);
-
-        Text announcement = Text.literal(
-                "☄️ سقط نيزك جديد! الإحداثيات: X: " + x + " | Y: " + y + " | Z: " + z
-        );
-        server.getPlayerManager().broadcast(announcement, false);
+        spawnMeteorAt(server, overworld, x, y, z, chosenStone);
     }
 
     private static Path getStateFile(MinecraftServer server) {
@@ -142,4 +212,4 @@ public class MeteorSpawner {
         } catch (IOException ignored) {
         }
     }
-}
+    }
