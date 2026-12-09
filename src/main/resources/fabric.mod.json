@@ -3,7 +3,8 @@
   "id": "infinity_stones",
   "version": "1.1.0",
   "name": "Infinity Stones",
-  "description": "Five Infinity Stones spawning via meteors with inventory effects, strength/resistance fixes, and /meteor command.",
+  "description": "Five Infinity Stones spawning via meteors with inventory effects, strength/resistance fixes, and mer",
+  "icon": "icon.png",
   "authors": [
     "TAMARA501"
   ],
