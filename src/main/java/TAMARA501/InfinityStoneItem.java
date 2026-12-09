@@ -16,7 +16,7 @@ import net.minecraft.world.World;
 public class InfinityStoneItem extends Item {
     private final Formatting glowColor;
     private final boolean regeneration;
-    private final boolean noHunger;
+    private final boolean nohunger;
     private final boolean speed;
     private final boolean strength;
     private final boolean resistance;
@@ -25,7 +25,7 @@ public class InfinityStoneItem extends Item {
             Settings settings,
             Formatting glowColor,
             boolean regeneration,
-            boolean noHunger,
+            boolean nohunger,
             boolean speed,
             boolean strength,
             boolean resistance
@@ -33,7 +33,7 @@ public class InfinityStoneItem extends Item {
         super(settings);
         this.glowColor = glowColor;
         this.regeneration = regeneration;
-        this.noHunger = noHunger;
+        this.nohunger = nohunger;
         this.speed = speed;
         this.strength = strength;
         this.resistance = resistance;
@@ -41,12 +41,11 @@ public class InfinityStoneItem extends Item {
 
     @Override
     public void inventoryTick(ItemStack stack, World world, Entity entity, int slot, boolean selected) {
+        // يشتغل بمجرد وجود الحجر في الحقيبة أو الهوتبار بدون شرط المسك باليد
         if (!world.isClient && entity instanceof LivingEntity living) {
-            boolean holdingInHand = selected || living.getOffHandStack() == stack;
-            if (holdingInHand) {
-                applyStoneEffects(world, living);
-            }
+            applyStoneEffects(world, living);
         }
+
         super.inventoryTick(stack, world, entity, slot, selected);
     }
 
@@ -57,7 +56,7 @@ public class InfinityStoneItem extends Item {
             living.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 40, 1, true, false, true));
         }
 
-        if (noHunger) {
+        if (nohunger) {
             living.addStatusEffect(new StatusEffectInstance(StatusEffects.SATURATION, 40, 0, true, false, true));
             if (living instanceof PlayerEntity player) {
                 player.getHungerManager().setFoodLevel(20);
