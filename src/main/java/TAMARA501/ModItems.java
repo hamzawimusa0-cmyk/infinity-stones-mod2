@@ -11,27 +11,27 @@ public class ModItems {
 
     public static final Item SPACE_STONE = registerItem(
             "space_stone",
-            new InfinityStoneItem(new Item.Settings(), Formatting.AQUA, false, false, true, false, false)
+            new InfinityStoneItem(new Item.Settings().maxCount(1), Formatting.AQUA, false, false, true, false, false)
     );
 
     public static final Item POWER_STONE = registerItem(
             "power_stone",
-            new InfinityStoneItem(new Item.Settings(), Formatting.YELLOW, false, false, false, true, false)
+            new InfinityStoneItem(new Item.Settings().maxCount(1), Formatting.YELLOW, false, false, false, true, false)
     );
 
     public static final Item REALITY_STONE = registerItem(
             "reality_stone",
-            new InfinityStoneItem(new Item.Settings(), Formatting.RED, true, false, false, false, false)
+            new InfinityStoneItem(new Item.Settings().maxCount(1), Formatting.RED, true, false, false, false, false)
     );
 
     public static final Item TIME_STONE = registerItem(
             "time_stone",
-            new InfinityStoneItem(new Item.Settings(), Formatting.GREEN, false, true, false, false, false)
+            new InfinityStoneItem(new Item.Settings().maxCount(1), Formatting.GREEN, false, true, false, false, false)
     );
 
     public static final Item SOUL_STONE = registerItem(
             "soul_stone",
-            new InfinityStoneItem(new Item.Settings(), Formatting.DARK_GRAY, false, false, false, false, true)
+            new InfinityStoneItem(new Item.Settings().maxCount(1), Formatting.DARK_GRAY, false, false, false, false, true)
     );
 
     private static Item registerItem(String name, Item item) {
