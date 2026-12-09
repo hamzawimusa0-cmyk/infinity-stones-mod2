@@ -16,7 +16,7 @@ public class ModItems {
 
     public static final Item POWER_STONE = registerItem(
             "power_stone",
-            new InfinityStoneItem(new Item.Settings(), Formatting.DARK_PURPLE, false, false, false, false, true)
+            new InfinityStoneItem(new Item.Settings(), Formatting.DARK_PURPLE, false, false, false, true, false)
     );
 
     public static final Item REALITY_STONE = registerItem(
@@ -31,7 +31,7 @@ public class ModItems {
 
     public static final Item SOUL_STONE = registerItem(
             "soul_stone",
-            new InfinityStoneItem(new Item.Settings(), Formatting.GOLD, false, true, false, true, false)
+            new InfinityStoneItem(new Item.Settings(), Formatting.GOLD, false, false, false, false, true)
     );
 
     private static Item registerItem(String name, Item item) {
