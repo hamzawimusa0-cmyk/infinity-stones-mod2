@@ -47,8 +47,7 @@ public class MeteorSpawner {
     private static long nextMeteorTimeMs = 0L;
     private static int saveTickCounter = 0;
 
-    // الحجر الذي لم يسبق إطلاقه لا يكون موجوداً في هذه القائمة.
-    // الحجر الذي أطلقناه يبدأ عداده من صفر.
+    // الأحجار التي سبق إطلاقها وعدّاد فقدانها
     private static final Map<String, Integer> stoneTimers =
             new HashMap<>();
 
@@ -126,7 +125,7 @@ public class MeteorSpawner {
         MinecraftServer server = source.getServer();
         ServerWorld world = source.getWorld();
 
-        List<Item> available = getUnusedStones();
+        List<Item> available = getUnusedStones(server);
 
         if (available.isEmpty()) {
             source.sendError(Text.literal(
@@ -154,9 +153,21 @@ public class MeteorSpawner {
                 return 0;
             }
 
-            if (stoneTimers.containsKey(getStoneId(chosenStone))) {
+            String stoneId = getStoneId(chosenStone);
+
+            if (stoneTimers.containsKey(stoneId)) {
                 source.sendError(Text.literal(
                         "هذا الحجر سبق إطلاقه. لن يتم إنشاء نسخة إضافية."
+                ));
+                return 0;
+            }
+
+            if (isStonePresent(server, chosenStone)) {
+                stoneTimers.put(stoneId, 0);
+                saveStoneTimers(server);
+
+                source.sendError(Text.literal(
+                        "هذا الحجر موجود بالفعل. لن يتم إنشاء نسخة إضافية."
                 ));
                 return 0;
             }
@@ -231,13 +242,32 @@ public class MeteorSpawner {
         };
     }
 
-    private static List<Item> getUnusedStones() {
+    private static List<Item> getUnusedStones(
+            MinecraftServer server
+    ) {
         List<Item> available = new ArrayList<>();
+        boolean changed = false;
 
         for (Item stone : STONES) {
-            if (!stoneTimers.containsKey(getStoneId(stone))) {
-                available.add(stone);
+            String id = getStoneId(stone);
+
+            if (stoneTimers.containsKey(id)) {
+                continue;
             }
+
+            // إذا وجدنا حجرًا قديمًا موجودًا بالفعل،
+            // نسجله حتى لا ينشئ المود نسخة إضافية منه.
+            if (isStonePresent(server, stone)) {
+                stoneTimers.put(id, 0);
+                changed = true;
+                continue;
+            }
+
+            available.add(stone);
+        }
+
+        if (changed) {
+            saveStoneTimers(server);
         }
 
         return available;
@@ -298,6 +328,7 @@ public class MeteorSpawner {
         long now = System.currentTimeMillis();
 
         loadStoneTimers(server);
+        migrateLegacySpawnedStones(server);
 
         Path stateFile = getStateFile(server);
 
@@ -361,7 +392,7 @@ public class MeteorSpawner {
         // حفظ العدادات دورياً
         saveTickCounter++;
 
-        if (saveTickCounter >= 400) {
+        if (saveTickCounter >= 100) {
             saveTickCounter = 0;
             saveState(server);
             saveStoneTimers(server);
@@ -380,7 +411,7 @@ public class MeteorSpawner {
             return;
         }
 
-        List<Item> availableStones = getUnusedStones();
+        List<Item> availableStones = getUnusedStones(server);
 
         if (availableStones.isEmpty()) {
             nextMeteorTimeMs = now + COOLDOWN_MS;
@@ -399,7 +430,7 @@ public class MeteorSpawner {
                         RANDOM.nextInt(overworld.getPlayers().size())
                 );
 
-        // مسافة شعاعية حقيقية بين 500 و800 بلوك
+        // مسافة شعاعية بين 500 و800 بلوك
         int distance = 500 + RANDOM.nextInt(301);
 
         double angle = RANDOM.nextDouble() * Math.PI * 2.0;
@@ -511,6 +542,52 @@ public class MeteorSpawner {
         }
 
         return false;
+    }
+
+    private static void migrateLegacySpawnedStones(
+            MinecraftServer server
+    ) {
+        Path oldFile = server.getSavePath(WorldSavePath.ROOT)
+                .resolve("tamara501_spawned_stones.txt");
+
+        if (!Files.exists(oldFile)) {
+            return;
+        }
+
+        try {
+            List<String> oldIds = Files.readAllLines(
+                    oldFile,
+                    StandardCharsets.UTF_8
+            );
+
+            boolean changed = false;
+
+            for (String oldId : oldIds) {
+                String id = oldId.trim();
+
+                if (id.isEmpty()) {
+                    continue;
+                }
+
+                for (Item stone : STONES) {
+                    if (getStoneId(stone).equals(id)
+                            && !stoneTimers.containsKey(id)) {
+                        stoneTimers.put(id, 0);
+                        changed = true;
+                    }
+                }
+            }
+
+            if (changed) {
+                saveStoneTimers(server);
+            }
+
+        } catch (IOException e) {
+            System.err.println(
+                    "Failed to migrate old Infinity Stones data: "
+                            + e.getMessage()
+            );
+        }
     }
 
     private static Path getStoneTimersFile(
