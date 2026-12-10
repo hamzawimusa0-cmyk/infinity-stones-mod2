@@ -1,3 +1,4 @@
+
 package TAMARA501;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -16,7 +17,6 @@ import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.WorldSavePath;
 import net.minecraft.world.Heightmap;
 import net.minecraft.world.World;
@@ -26,21 +26,31 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Random;
-import java.util.Set;
 
 public class MeteorSpawner {
+
     private static final Random RANDOM = new Random();
 
-    // أيام حقيقية باقي الكود (لتغييرها إلى أسبوع حقيقي غير 5 إلى 7) //
+    // نيزك جديد كل خمسة أيام حقيقية
     private static final long REAL_DAYS = 5L;
-    private static final long COOLDOWN_MS = REAL_DAYS * 24L * 60L * 60L * 1000L;
+    private static final long COOLDOWN_MS =
+            REAL_DAYS * 24L * 60L * 60L * 1000L;
+
+    // 30 دقيقة لعب فعلي = 36,000 tick
+    private static final int RESPAWN_TICKS = 30 * 60 * 20;
 
     private static long nextMeteorTimeMs = 0L;
     private static int saveTickCounter = 0;
+
+    // الحجر الذي لم يسبق إطلاقه لا يكون موجوداً في هذه القائمة.
+    // الحجر الذي أطلقناه يبدأ عداده من صفر.
+    private static final Map<String, Integer> stoneTimers =
+            new HashMap<>();
 
     private static final List<Item> STONES = List.of(
             ModItems.SPACE_STONE,
@@ -50,79 +60,202 @@ public class MeteorSpawner {
             ModItems.SOUL_STONE
     );
 
-    private static final SuggestionProvider<ServerCommandSource> STONE_SUGGESTIONS = (context, builder) ->
-            CommandSource.suggestMatching(List.of("space", "power", "reality", "time", "soul", "random"), builder);
+    private static final SuggestionProvider<ServerCommandSource>
+            STONE_SUGGESTIONS = (context, builder) ->
+            CommandSource.suggestMatching(
+                    List.of("space", "power", "reality",
+                            "time", "soul", "random"),
+                    builder
+            );
 
     public static void init() {
-        ServerLifecycleEvents.SERVER_STARTED.register(MeteorSpawner::onServerStarted);
-        ServerLifecycleEvents.SERVER_STOPPING.register(MeteorSpawner::onServerStopping);
-        ServerTickEvents.END_SERVER_TICK.register(MeteorSpawner::onServerTick);
+        ServerLifecycleEvents.SERVER_STARTED.register(
+                MeteorSpawner::onServerStarted
+        );
+
+        ServerLifecycleEvents.SERVER_STOPPING.register(
+                MeteorSpawner::onServerStopping
+        );
+
+        ServerTickEvents.END_SERVER_TICK.register(
+                MeteorSpawner::onServerTick
+        );
+
         registerCommands();
     }
 
     private static void registerCommands() {
-        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
-                dispatcher.register(CommandManager.literal("meteor")
-                        .requires(source -> source.hasPermissionLevel(2))
-                        .executes(context -> summonMeteorForSource(context.getSource(), "random"))
-                        .then(CommandManager.argument("stone", StringArgumentType.word())
-                                .suggests(STONE_SUGGESTIONS)
-                                .executes(context -> {
-                                    String stoneArg = StringArgumentType.getString(context, "stone");
-                                    return summonMeteorForSource(context.getSource(), stoneArg);
-                                })
-                        )
+        CommandRegistrationCallback.EVENT.register(
+                (dispatcher, registryAccess, environment) ->
+
+                dispatcher.register(
+                        CommandManager.literal("meteor")
+                                .requires(source ->
+                                        source.hasPermissionLevel(2)
+                                )
+                                .executes(context ->
+                                        summonMeteorForSource(
+                                                context.getSource(),
+                                                "random"
+                                        )
+                                )
+                                .then(
+                                        CommandManager.argument(
+                                                "stone",
+                                                StringArgumentType.word()
+                                        )
+                                        .suggests(STONE_SUGGESTIONS)
+                                        .executes(context ->
+                                                summonMeteorForSource(
+                                                        context.getSource(),
+                                                        StringArgumentType.getString(
+                                                                context,
+                                                                "stone"
+                                                        )
+                                                )
+                                        )
+                                )
                 )
         );
     }
 
-    private static int summonMeteorForSource(ServerCommandSource source, String stoneArg) {
+    private static int summonMeteorForSource(
+            ServerCommandSource source,
+            String stoneArg
+    ) {
+        MinecraftServer server = source.getServer();
         ServerWorld world = source.getWorld();
-        if (world == null) {
-            source.sendError(Text.literal("❌ تعذر الوصول إلى العالم."));
+
+        List<Item> available = getUnusedStones();
+
+        if (available.isEmpty()) {
+            source.sendError(Text.literal(
+                    "لا توجد أحجار جديدة متاحة للاستدعاء."
+            ));
             return 0;
         }
 
-        Item chosenStone = resolveStone(stoneArg);
-        if (chosenStone == null) {
-            source.sendError(Text.literal("❌ نوع الحجر غير معروف. استخدم: space, power, reality, time, soul, random"));
-            return 0;
+        Item chosenStone;
+
+        if (stoneArg == null ||
+                stoneArg.equalsIgnoreCase("random")) {
+
+            chosenStone = available.get(
+                    RANDOM.nextInt(available.size())
+            );
+
+        } else {
+            chosenStone = resolveStone(stoneArg);
+
+            if (chosenStone == null) {
+                source.sendError(Text.literal(
+                        "نوع الحجر غير معروف."
+                ));
+                return 0;
+            }
+
+            if (stoneTimers.containsKey(getStoneId(chosenStone))) {
+                source.sendError(Text.literal(
+                        "هذا الحجر سبق إطلاقه. لن يتم إنشاء نسخة إضافية."
+                ));
+                return 0;
+            }
         }
 
         int centerX;
         int centerZ;
+
         if (source.getPlayer() != null) {
             ServerPlayerEntity player = source.getPlayer();
-            centerX = player.getBlockX() + (RANDOM.nextInt(31) - 15);
-            centerZ = player.getBlockZ() + (RANDOM.nextInt(31) - 15);
+
+            centerX = player.getBlockX() +
+                    (RANDOM.nextInt(31) - 15);
+
+            centerZ = player.getBlockZ() +
+                    (RANDOM.nextInt(31) - 15);
+
         } else {
             centerX = (int) Math.floor(source.getPosition().x);
             centerZ = (int) Math.floor(source.getPosition().z);
         }
 
-        int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, centerX, centerZ);
-        spawnMeteorAt(source.getServer(), world, centerX, y, centerZ, chosenStone, false);
-        source.sendFeedback(() -> Text.literal("☄️ تم استدعاء نيزك بالحجر المطلوب عند X: " + centerX + " | Y: " + y + " | Z: " + centerZ), true);
+        int y = world.getTopY(
+                Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,
+                centerX,
+                centerZ
+        );
+
+        spawnMeteorAt(
+                server,
+                world,
+                centerX,
+                y,
+                centerZ,
+                chosenStone
+        );
+
+        source.sendFeedback(
+                () -> Text.literal(
+                        "تم استدعاء النيزك عند X: " +
+                        centerX + " | Y: " + y +
+                        " | Z: " + centerZ
+                ),
+                true
+        );
+
         return 1;
     }
 
     private static Item resolveStone(String stoneArg) {
-        if (stoneArg == null || stoneArg.isBlank() || stoneArg.equalsIgnoreCase("random")) {
-            return STONES.get(RANDOM.nextInt(STONES.size()));
+        if (stoneArg == null || stoneArg.isBlank()) {
+            return null;
         }
 
         return switch (stoneArg.toLowerCase(Locale.ROOT)) {
-            case "space", "space_stone" -> ModItems.SPACE_STONE;
-            case "power", "power_stone" -> ModItems.POWER_STONE;
-            case "reality", "reality_stone" -> ModItems.REALITY_STONE;
-            case "time", "time_stone" -> ModItems.TIME_STONE;
-            case "soul", "soul_stone" -> ModItems.SOUL_STONE;
+            case "space", "space_stone" ->
+                    ModItems.SPACE_STONE;
+
+            case "power", "power_stone" ->
+                    ModItems.POWER_STONE;
+
+            case "reality", "reality_stone" ->
+                    ModItems.REALITY_STONE;
+
+            case "time", "time_stone" ->
+                    ModItems.TIME_STONE;
+
+            case "soul", "soul_stone" ->
+                    ModItems.SOUL_STONE;
+
             default -> null;
         };
     }
 
-    private static void spawnMeteorAt(MinecraftServer server, ServerWorld world, int x, int y, int z, Item chosenStone, boolean markAsSpawnedInWorld) {
-        // إشعال دون نار // (createFire = false)
+    private static List<Item> getUnusedStones() {
+        List<Item> available = new ArrayList<>();
+
+        for (Item stone : STONES) {
+            if (!stoneTimers.containsKey(getStoneId(stone))) {
+                available.add(stone);
+            }
+        }
+
+        return available;
+    }
+
+    private static String getStoneId(Item stone) {
+        return Registries.ITEM.getId(stone).toString();
+    }
+
+    private static void spawnMeteorAt(
+            MinecraftServer server,
+            ServerWorld world,
+            int x,
+            int y,
+            int z,
+            Item chosenStone
+    ) {
+        // انفجار دون إشعال النار
         world.createExplosion(
                 null,
                 null,
@@ -135,32 +268,56 @@ public class MeteorSpawner {
                 World.ExplosionSourceType.NONE
         );
 
-        ItemEntity stoneEntity = new ItemEntity(world, x + 0.5, y + 1.0, z + 0.5, new ItemStack(chosenStone));
+        ItemEntity stoneEntity = new ItemEntity(
+                world,
+                x + 0.5,
+                y + 1.0,
+                z + 0.5,
+                new ItemStack(chosenStone)
+        );
+
         stoneEntity.setGlowing(true);
         world.spawnEntity(stoneEntity);
 
-        if (markAsSpawnedInWorld && server != null) {
-            markStoneSpawned(server, chosenStone);
-        }
+        // تسجيل الحجر وبدء عداد فقدانه
+        stoneTimers.put(getStoneId(chosenStone), 0);
+        saveStoneTimers(server);
 
         Text announcement = Text.literal(
-                "☄️ سقط نيزك جديد! الإحداثيات | X: " + x + " | Y: " + y + " | Z: " + z
+                "☄️ سقط نيزك جديد! الإحداثيات | X: " +
+                x + " | Y: " + y + " | Z: " + z
         );
-        server.getPlayerManager().broadcast(announcement, false);
+
+        server.getPlayerManager().broadcast(
+                announcement,
+                false
+        );
     }
 
     private static void onServerStarted(MinecraftServer server) {
         long now = System.currentTimeMillis();
+
+        loadStoneTimers(server);
+
         Path stateFile = getStateFile(server);
 
         if (Files.exists(stateFile)) {
             try {
-                String content = Files.readString(stateFile, StandardCharsets.UTF_8).trim();
+                String content = Files.readString(
+                        stateFile,
+                        StandardCharsets.UTF_8
+                ).trim();
+
                 long savedTarget = Long.parseLong(content);
-                nextMeteorTimeMs = (savedTarget > now) ? savedTarget : (now + COOLDOWN_MS);
+
+                nextMeteorTimeMs = savedTarget > now
+                        ? savedTarget
+                        : now + COOLDOWN_MS;
+
             } catch (Exception e) {
                 nextMeteorTimeMs = now + COOLDOWN_MS;
             }
+
         } else {
             nextMeteorTimeMs = now + COOLDOWN_MS;
             saveState(server);
@@ -169,16 +326,49 @@ public class MeteorSpawner {
 
     private static void onServerStopping(MinecraftServer server) {
         saveState(server);
+        saveStoneTimers(server);
     }
 
     private static void onServerTick(MinecraftServer server) {
-        long now = System.currentTimeMillis();
 
+        // لا نحسب وقت إعادة الظهور إذا لم يكن هناك لاعبون.
+        if (server.getPlayerManager().getPlayerList().isEmpty()) {
+            return;
+        }
+
+        // عداد اللعب الفعلي للأحجار
+        for (Item stone : STONES) {
+
+            String id = getStoneId(stone);
+
+            if (!stoneTimers.containsKey(id)) {
+                continue;
+            }
+
+            if (isStonePresent(server, stone)) {
+                stoneTimers.put(id, 0);
+                continue;
+            }
+
+            int ticks = stoneTimers.get(id) + 1;
+            stoneTimers.put(id, ticks);
+
+            if (ticks >= RESPAWN_TICKS) {
+                respawnLostStone(server, stone);
+            }
+        }
+
+        // حفظ العدادات دورياً
         saveTickCounter++;
+
         if (saveTickCounter >= 400) {
             saveTickCounter = 0;
             saveState(server);
+            saveStoneTimers(server);
         }
+
+        // موعد النيزك الدوري
+        long now = System.currentTimeMillis();
 
         if (nextMeteorTimeMs == 0L) {
             nextMeteorTimeMs = now + COOLDOWN_MS;
@@ -190,67 +380,129 @@ public class MeteorSpawner {
             return;
         }
 
-        nextMeteorTimeMs = now + COOLDOWN_MS;
-        saveState(server);
+        List<Item> availableStones = getUnusedStones();
+
+        if (availableStones.isEmpty()) {
+            nextMeteorTimeMs = now + COOLDOWN_MS;
+            saveState(server);
+            return;
+        }
 
         ServerWorld overworld = server.getWorld(World.OVERWORLD);
+
         if (overworld == null || overworld.getPlayers().isEmpty()) {
             return;
         }
 
-        List<Item> availableStones = new ArrayList<>();
-        for (Item stone : STONES) {
-            if (!isStoneAlreadyPresentOrSpawned(server, stone)) {
-                availableStones.add(stone);
-            }
-        }
+        ServerPlayerEntity targetPlayer =
+                overworld.getPlayers().get(
+                        RANDOM.nextInt(overworld.getPlayers().size())
+                );
 
-        if (availableStones.isEmpty()) {
+        // مسافة شعاعية حقيقية بين 500 و800 بلوك
+        int distance = 500 + RANDOM.nextInt(301);
+
+        double angle = RANDOM.nextDouble() * Math.PI * 2.0;
+
+        int x = targetPlayer.getBlockX() +
+                (int) Math.round(Math.cos(angle) * distance);
+
+        int z = targetPlayer.getBlockZ() +
+                (int) Math.round(Math.sin(angle) * distance);
+
+        int y = overworld.getTopY(
+                Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,
+                x,
+                z
+        );
+
+        Item chosenStone = availableStones.get(
+                RANDOM.nextInt(availableStones.size())
+        );
+
+        spawnMeteorAt(
+                server,
+                overworld,
+                x,
+                y,
+                z,
+                chosenStone
+        );
+
+        nextMeteorTimeMs = now + COOLDOWN_MS;
+        saveState(server);
+    }
+
+    private static void respawnLostStone(
+            MinecraftServer server,
+            Item stone
+    ) {
+        ServerWorld overworld = server.getWorld(World.OVERWORLD);
+
+        if (overworld == null || overworld.getPlayers().isEmpty()) {
             return;
         }
 
-        List<ServerPlayerEntity> players = overworld.getPlayers();
-        ServerPlayerEntity targetPlayer = players.get(RANDOM.nextInt(players.size()));
+        ServerPlayerEntity player =
+                overworld.getPlayers().get(
+                        RANDOM.nextInt(overworld.getPlayers().size())
+                );
 
-        int minDist = 300;
-        int maxDist = 550;
+        int distance = 500 + RANDOM.nextInt(301);
+        double angle = RANDOM.nextDouble() * Math.PI * 2.0;
 
-        int distX = minDist + RANDOM.nextInt(maxDist - minDist + 1);
-        int distZ = minDist + RANDOM.nextInt(maxDist - minDist + 1);
+        int x = player.getBlockX() +
+                (int) Math.round(Math.cos(angle) * distance);
 
-        int offsetX = RANDOM.nextBoolean() ? distX : -distX;
-        int offsetZ = RANDOM.nextBoolean() ? distZ : -distZ;
+        int z = player.getBlockZ() +
+                (int) Math.round(Math.sin(angle) * distance);
 
-        int x = targetPlayer.getBlockX() + offsetX;
-        int z = targetPlayer.getBlockZ() + offsetZ;
-        int y = overworld.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int y = overworld.getTopY(
+                Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,
+                x,
+                z
+        );
 
-        Item chosenStone = availableStones.get(RANDOM.nextInt(availableStones.size()));
-        spawnMeteorAt(server, overworld, x, y, z, chosenStone, true);
+        spawnMeteorAt(
+                server,
+                overworld,
+                x,
+                y,
+                z,
+                stone
+        );
     }
 
-    private static boolean isStoneAlreadyPresentOrSpawned(MinecraftServer server, Item stone) {
-        if (server == null) {
-            return false;
-        }
+    private static boolean isStonePresent(
+            MinecraftServer server,
+            Item stone
+    ) {
+        // فحص مخازن اللاعبين
+        for (ServerPlayerEntity player :
+                server.getPlayerManager().getPlayerList()) {
 
-        if (getSpawnedStoneIds(server).contains(Registries.ITEM.getId(stone).toString())) {
-            return true;
-        }
+            for (int i = 0;
+                    i < player.getInventory().size();
+                    i++) {
 
-        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
-            for (int i = 0; i < player.getInventory().size(); i++) {
-                ItemStack stack = player.getInventory().getStack(i);
+                ItemStack stack =
+                        player.getInventory().getStack(i);
+
                 if (!stack.isEmpty() && stack.isOf(stone)) {
                     return true;
                 }
             }
         }
 
+        // فحص الأغراض الملقاة في العوالم المحملة
         for (ServerWorld world : server.getWorlds()) {
+
             for (var entity : world.iterateEntities()) {
+
                 if (entity instanceof ItemEntity itemEntity) {
+
                     ItemStack stack = itemEntity.getStack();
+
                     if (!stack.isEmpty() && stack.isOf(stone)) {
                         return true;
                     }
@@ -261,52 +513,96 @@ public class MeteorSpawner {
         return false;
     }
 
-    private static Path getSpawnedStonesFile(MinecraftServer server) {
-        return server.getSavePath(WorldSavePath.ROOT).resolve("tamara501_spawned_stones.txt");
+    private static Path getStoneTimersFile(
+            MinecraftServer server
+    ) {
+        return server.getSavePath(WorldSavePath.ROOT)
+                .resolve("tamara501_stone_timers.txt");
     }
 
-    private static Set<String> getSpawnedStoneIds(MinecraftServer server) {
-        Set<String> ids = new HashSet<>();
-        Path file = getSpawnedStonesFile(server);
-        if (!Files.exists(file)) {
-            return ids;
-        }
-
+    private static void saveStoneTimers(
+            MinecraftServer server
+    ) {
         try {
-            for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
-                String trimmed = line.trim();
-                if (!trimmed.isEmpty()) {
-                    ids.add(trimmed);
-                }
+            Path file = getStoneTimersFile(server);
+
+            Files.createDirectories(file.getParent());
+
+            List<String> lines = new ArrayList<>();
+
+            for (Map.Entry<String, Integer> entry :
+                    stoneTimers.entrySet()) {
+
+                lines.add(
+                        entry.getKey() + "=" + entry.getValue()
+                );
             }
+
+            Files.write(
+                    file,
+                    lines,
+                    StandardCharsets.UTF_8
+            );
+
         } catch (IOException ignored) {
         }
-
-        return ids;
     }
 
-    private static void markStoneSpawned(MinecraftServer server, Item stone) {
-        Identifier id = Registries.ITEM.getId(stone);
-        Set<String> ids = getSpawnedStoneIds(server);
-        if (ids.add(id.toString())) {
-            try {
-                Path file = getSpawnedStonesFile(server);
-                Files.createDirectories(file.getParent());
-                Files.write(file, ids, StandardCharsets.UTF_8);
-            } catch (IOException ignored) {
+    private static void loadStoneTimers(
+            MinecraftServer server
+    ) {
+        stoneTimers.clear();
+
+        Path file = getStoneTimersFile(server);
+
+        if (!Files.exists(file)) {
+            return;
+        }
+
+        try {
+            for (String line :
+                    Files.readAllLines(file, StandardCharsets.UTF_8)) {
+
+                String[] parts = line.split("=");
+
+                if (parts.length != 2) {
+                    continue;
+                }
+
+                try {
+                    stoneTimers.put(
+                            parts[0].trim(),
+                            Math.max(0, Integer.parseInt(parts[1].trim()))
+                    );
+                } catch (NumberFormatException ignored) {
+                }
             }
+
+        } catch (IOException ignored) {
         }
     }
 
-    private static Path getStateFile(MinecraftServer server) {
-        return server.getSavePath(WorldSavePath.ROOT).resolve("tamara501_next_meteor.txt");
+    private static Path getStateFile(
+            MinecraftServer server
+    ) {
+        return server.getSavePath(WorldSavePath.ROOT)
+                .resolve("tamara501_next_meteor.txt");
     }
 
-    private static void saveState(MinecraftServer server) {
+    private static void saveState(
+            MinecraftServer server
+    ) {
         try {
             Path stateFile = getStateFile(server);
+
             Files.createDirectories(stateFile.getParent());
-            Files.writeString(stateFile, Long.toString(nextMeteorTimeMs), StandardCharsets.UTF_8);
+
+            Files.writeString(
+                    stateFile,
+                    Long.toString(nextMeteorTimeMs),
+                    StandardCharsets.UTF_8
+            );
+
         } catch (IOException ignored) {
         }
     }
