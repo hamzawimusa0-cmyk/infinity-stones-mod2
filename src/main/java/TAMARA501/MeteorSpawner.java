@@ -36,10 +36,12 @@ public class MeteorSpawner {
 
     private static final Random RANDOM = new Random();
 
-    // نيزك جديد كل خمسة أيام حقيقية
-    private static final long REAL_DAYS = 5L;
-    private static final long COOLDOWN_MS =
-            REAL_DAYS * 24L * 60L * 60L * 1000L;
+    // نيزك طبيعي جديد بعد مدة عشوائية بين يومين وثلاثة أيام حقيقية.
+    private static final long DAY_MS = 24L * 60L * 60L * 1000L;
+
+    private static long getRandomMeteorCooldownMs() {
+        return 2L * DAY_MS + RANDOM.nextLong(DAY_MS + 1L);
+    }
 
     // 30 دقيقة لعب فعلي = 36,000 tick
     private static final int RESPAWN_TICKS = 30 * 60 * 20;
@@ -173,22 +175,27 @@ public class MeteorSpawner {
             }
         }
 
-        int centerX;
-        int centerZ;
+        // حتى الاستدعاء اليدوي يضع النيزك على بعد 500 إلى 800 بلوك.
+        int originX;
+        int originZ;
 
         if (source.getPlayer() != null) {
             ServerPlayerEntity player = source.getPlayer();
-
-            centerX = player.getBlockX() +
-                    (RANDOM.nextInt(31) - 15);
-
-            centerZ = player.getBlockZ() +
-                    (RANDOM.nextInt(31) - 15);
-
+            originX = player.getBlockX();
+            originZ = player.getBlockZ();
         } else {
-            centerX = (int) Math.floor(source.getPosition().x);
-            centerZ = (int) Math.floor(source.getPosition().z);
+            originX = (int) Math.floor(source.getPosition().x);
+            originZ = (int) Math.floor(source.getPosition().z);
         }
+
+        int distance = 500 + RANDOM.nextInt(301);
+        double angle = RANDOM.nextDouble() * Math.PI * 2.0;
+
+        int centerX = originX +
+                (int) Math.round(Math.cos(angle) * distance);
+
+        int centerZ = originZ +
+                (int) Math.round(Math.sin(angle) * distance);
 
         int y = world.getTopY(
                 Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,
@@ -343,14 +350,14 @@ public class MeteorSpawner {
 
                 nextMeteorTimeMs = savedTarget > now
                         ? savedTarget
-                        : now + COOLDOWN_MS;
+                        : now + getRandomMeteorCooldownMs();
 
             } catch (Exception e) {
-                nextMeteorTimeMs = now + COOLDOWN_MS;
+                nextMeteorTimeMs = now + getRandomMeteorCooldownMs();
             }
 
         } else {
-            nextMeteorTimeMs = now + COOLDOWN_MS;
+            nextMeteorTimeMs = now + getRandomMeteorCooldownMs();
             saveState(server);
         }
     }
@@ -402,7 +409,7 @@ public class MeteorSpawner {
         long now = System.currentTimeMillis();
 
         if (nextMeteorTimeMs == 0L) {
-            nextMeteorTimeMs = now + COOLDOWN_MS;
+            nextMeteorTimeMs = now + getRandomMeteorCooldownMs();
             saveState(server);
             return;
         }
@@ -414,7 +421,7 @@ public class MeteorSpawner {
         List<Item> availableStones = getUnusedStones(server);
 
         if (availableStones.isEmpty()) {
-            nextMeteorTimeMs = now + COOLDOWN_MS;
+            nextMeteorTimeMs = now + getRandomMeteorCooldownMs();
             saveState(server);
             return;
         }
@@ -460,7 +467,7 @@ public class MeteorSpawner {
                 chosenStone
         );
 
-        nextMeteorTimeMs = now + COOLDOWN_MS;
+        nextMeteorTimeMs = now + getRandomMeteorCooldownMs();
         saveState(server);
     }
 
