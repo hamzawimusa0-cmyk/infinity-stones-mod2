@@ -18,6 +18,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.WorldSavePath;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.Heightmap;
 import net.minecraft.world.World;
 
@@ -188,20 +189,18 @@ public class MeteorSpawner {
             originZ = (int) Math.floor(source.getPosition().z);
         }
 
-        int distance = 500 + RANDOM.nextInt(301);
-        double angle = RANDOM.nextDouble() * Math.PI * 2.0;
+        BlockPos spawnPos = findLandSpawn(world, originX, originZ);
 
-        int centerX = originX +
-                (int) Math.round(Math.cos(angle) * distance);
+        if (spawnPos == null) {
+            source.sendError(Text.literal(
+                    "تعذر العثور على موقع يابسة مناسب للنيزك ضمن المسافة المطلوبة."
+            ));
+            return 0;
+        }
 
-        int centerZ = originZ +
-                (int) Math.round(Math.sin(angle) * distance);
-
-        int y = world.getTopY(
-                Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,
-                centerX,
-                centerZ
-        );
+        int centerX = spawnPos.getX();
+        int y = spawnPos.getY();
+        int centerZ = spawnPos.getZ();
 
         spawnMeteorAt(
                 server,
@@ -282,6 +281,57 @@ public class MeteorSpawner {
 
     private static String getStoneId(Item stone) {
         return Registries.ITEM.getId(stone).toString();
+    }
+
+
+    /**
+     * يبحث عن سطح يابسة صالح، بعد توليد المنطقة أولًا.
+     * يرفض البحار والمحيطات والأنهار وأي سطح مغمور بالماء.
+     */
+    private static BlockPos findLandSpawn(
+            ServerWorld world,
+            int originX,
+            int originZ
+    ) {
+        for (int attempt = 0; attempt < 100; attempt++) {
+            int distance = 500 + RANDOM.nextInt(301);
+            double angle = RANDOM.nextDouble() * Math.PI * 2.0;
+
+            int x = originX +
+                    (int) Math.round(Math.cos(angle) * distance);
+            int z = originZ +
+                    (int) Math.round(Math.sin(angle) * distance);
+
+            // ضمان تحميل/توليد المنطقة قبل قراءة ارتفاع السطح.
+            world.getChunk(x >> 4, z >> 4);
+
+            int y = world.getTopY(Heightmap.Type.WORLD_SURFACE, x, z);
+            if (y <= world.getBottomY()) {
+                continue;
+            }
+
+            BlockPos surfacePos = new BlockPos(x, y - 1, z);
+            var surfaceState = world.getBlockState(surfacePos);
+
+            if (!surfaceState.getFluidState().isEmpty()
+                    || !surfaceState.isSolidBlock(world, surfacePos)) {
+                continue;
+            }
+
+            String biomePath = world.getBiome(surfacePos)
+                    .getKey()
+                    .map(key -> key.getValue().getPath())
+                    .orElse("");
+
+            if (biomePath.contains("ocean")
+                    || biomePath.contains("river")) {
+                continue;
+            }
+
+            return new BlockPos(x, y, z);
+        }
+
+        return null;
     }
 
     private static void spawnMeteorAt(
@@ -437,22 +487,23 @@ public class MeteorSpawner {
                         RANDOM.nextInt(overworld.getPlayers().size())
                 );
 
-        // مسافة شعاعية بين 500 و800 بلوك
-        int distance = 500 + RANDOM.nextInt(301);
-
-        double angle = RANDOM.nextDouble() * Math.PI * 2.0;
-
-        int x = targetPlayer.getBlockX() +
-                (int) Math.round(Math.cos(angle) * distance);
-
-        int z = targetPlayer.getBlockZ() +
-                (int) Math.round(Math.sin(angle) * distance);
-
-        int y = overworld.getTopY(
-                Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,
-                x,
-                z
+        // اختيار موقع يابسة مولّد فعليًا على بعد 500 إلى 800 بلوك.
+        BlockPos spawnPos = findLandSpawn(
+                overworld,
+                targetPlayer.getBlockX(),
+                targetPlayer.getBlockZ()
         );
+
+        if (spawnPos == null) {
+            // لا نسقط الحجر في البحر أو تحت العالم؛ نعيد المحاولة لاحقًا.
+            nextMeteorTimeMs = now + 60L * 60L * 1000L;
+            saveState(server);
+            return;
+        }
+
+        int x = spawnPos.getX();
+        int y = spawnPos.getY();
+        int z = spawnPos.getZ();
 
         Item chosenStone = availableStones.get(
                 RANDOM.nextInt(availableStones.size())
@@ -486,27 +537,24 @@ public class MeteorSpawner {
                         RANDOM.nextInt(overworld.getPlayers().size())
                 );
 
-        int distance = 500 + RANDOM.nextInt(301);
-        double angle = RANDOM.nextDouble() * Math.PI * 2.0;
-
-        int x = player.getBlockX() +
-                (int) Math.round(Math.cos(angle) * distance);
-
-        int z = player.getBlockZ() +
-                (int) Math.round(Math.sin(angle) * distance);
-
-        int y = overworld.getTopY(
-                Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,
-                x,
-                z
+        BlockPos spawnPos = findLandSpawn(
+                overworld,
+                player.getBlockX(),
+                player.getBlockZ()
         );
+
+        if (spawnPos == null) {
+            // نؤجل إعادة الظهور بدل إسقاط الحجر في موقع غير صالح.
+            stoneTimers.put(getStoneId(stone), RESPAWN_TICKS - 1);
+            return;
+        }
 
         spawnMeteorAt(
                 server,
                 overworld,
-                x,
-                y,
-                z,
+                spawnPos.getX(),
+                spawnPos.getY(),
+                spawnPos.getZ(),
                 stone
         );
     }
