@@ -305,7 +305,7 @@ public class MeteorSpawner {
             // ضمان تحميل/توليد المنطقة قبل قراءة ارتفاع السطح.
             world.getChunk(x >> 4, z >> 4);
 
-            int y = world.getTopY(Heightmap.Type.WORLD_SURFACE, x, z);
+            int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z);
             if (y <= world.getBottomY()) {
                 continue;
             }
