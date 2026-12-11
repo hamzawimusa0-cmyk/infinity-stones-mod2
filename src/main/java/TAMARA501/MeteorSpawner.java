@@ -349,7 +349,7 @@ public class MeteorSpawner {
                 long savedTarget = Long.parseLong(content);
 
                 nextMeteorTimeMs = savedTarget > now
-                        ? savedTarget
+                        ? Math.min(savedTarget, now + getRandomMeteorCooldownMs())
                         : now + getRandomMeteorCooldownMs();
 
             } catch (Exception e) {
