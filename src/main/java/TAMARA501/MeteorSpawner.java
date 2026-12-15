@@ -17,6 +17,11 @@ import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
+import net.minecraft.text.ClickEvent;
+import net.minecraft.text.Style;
+import net.minecraft.util.Formatting;
+import net.minecraft.network.packet.s2c.play.TitleS2CPacket;
+import net.minecraft.network.packet.s2c.play.SubtitleS2CPacket;
 import net.minecraft.util.WorldSavePath;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.Heightmap;
@@ -208,15 +213,13 @@ public class MeteorSpawner {
                 centerX,
                 y,
                 centerZ,
-                chosenStone
+                chosenStone,
+                false
         );
 
         source.sendFeedback(
-                () -> Text.literal(
-                        "تم استدعاء النيزك عند X: " +
-                        centerX + " | Y: " + y +
-                        " | Z: " + centerZ
-                ),
+                () -> Text.literal("تم استدعاء النيزك عند ")
+                        .append(createTeleportCoordinates(centerX, y, centerZ)),
                 true
         );
 
@@ -334,13 +337,45 @@ public class MeteorSpawner {
         return null;
     }
 
+    private static Text createTeleportCoordinates(int x, int y, int z) {
+        String command = "/tp " + x + " " + y + " " + z;
+        Style style = Style.EMPTY
+                .withColor(Formatting.GREEN)
+                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command))
+                .withHoverEvent(new net.minecraft.text.HoverEvent(
+                        net.minecraft.text.HoverEvent.Action.SHOW_TEXT,
+                        Text.literal("اضغط للانتقال إلى موقع النيزك")
+                ));
+
+        return Text.literal("[" + x + " " + y + " " + z + "]").setStyle(style);
+    }
+
+    private static void announceNaturalMeteor(
+            MinecraftServer server,
+            ServerWorld world,
+            int x,
+            int y,
+            int z
+    ) {
+        Text title = Text.literal("☄️ سقط نيزك جديد!");
+        Text subtitle = Text.literal("الإحداثيات: " + x + " " + y + " " + z);
+
+        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
+            if (player.getServerWorld() == world) {
+                player.networkHandler.sendPacket(new TitleS2CPacket(title));
+                player.networkHandler.sendPacket(new SubtitleS2CPacket(subtitle));
+            }
+        }
+    }
+
     private static void spawnMeteorAt(
             MinecraftServer server,
             ServerWorld world,
             int x,
             int y,
             int z,
-            Item chosenStone
+            Item chosenStone,
+            boolean naturalAnnouncement
     ) {
         // انفجار دون إشعال النار
         world.createExplosion(
@@ -370,15 +405,9 @@ public class MeteorSpawner {
         stoneTimers.put(getStoneId(chosenStone), 0);
         saveStoneTimers(server);
 
-        Text announcement = Text.literal(
-                "☄️ سقط نيزك جديد! الإحداثيات | X: " +
-                x + " | Y: " + y + " | Z: " + z
-        );
-
-        server.getPlayerManager().broadcast(
-                announcement,
-                false
-        );
+        if (naturalAnnouncement) {
+            announceNaturalMeteor(server, world, x, y, z);
+        }
     }
 
     private static void onServerStarted(MinecraftServer server) {
@@ -515,7 +544,8 @@ public class MeteorSpawner {
                 x,
                 y,
                 z,
-                chosenStone
+                chosenStone,
+                true
         );
 
         nextMeteorTimeMs = now + getRandomMeteorCooldownMs();
@@ -555,7 +585,8 @@ public class MeteorSpawner {
                 spawnPos.getX(),
                 spawnPos.getY(),
                 spawnPos.getZ(),
-                stone
+                stone,
+                true
         );
     }
 
