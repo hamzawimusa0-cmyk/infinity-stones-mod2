@@ -16,12 +16,14 @@ import net.minecraft.scoreboard.Scoreboard;
 import net.minecraft.scoreboard.Team;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Formatting;
+import net.minecraft.text.Text;
 import net.minecraft.world.World;
 
 public class InfinityStoneItem extends Item {
     private static final Map<UUID, String> PREVIOUS_TEAMS = new HashMap<>();
 
     private final Formatting glowColor;
+    private final Formatting nameColor;
     private final boolean regeneration;
     private final boolean nohunger;
     private final boolean speed;
@@ -31,6 +33,7 @@ public class InfinityStoneItem extends Item {
     public InfinityStoneItem(
             Settings settings,
             Formatting glowColor,
+            Formatting nameColor,
             boolean regeneration,
             boolean nohunger,
             boolean speed,
@@ -39,11 +42,17 @@ public class InfinityStoneItem extends Item {
     ) {
         super(settings);
         this.glowColor = glowColor;
+        this.nameColor = nameColor;
         this.regeneration = regeneration;
         this.nohunger = nohunger;
         this.speed = speed;
         this.strength = strength;
         this.resistance = resistance;
+    }
+
+    @Override
+    public Text getName(ItemStack stack) {
+        return Text.translatable(this.getTranslationKey()).formatted(nameColor);
     }
 
     @Override
