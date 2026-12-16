@@ -31,7 +31,7 @@ public class ModItems {
 
     public static final Item SOUL_STONE = registerItem(
             "soul_stone",
-            new InfinityStoneItem(new Item.Settings().maxCount(1), Formatting.DARK_GRAY, Formatting.BLACK, false, false, false, false, true)
+            new InfinityStoneItem(new Item.Settings().maxCount(1), Formatting.BLACK, Formatting.BLACK, false, false, false, false, true)
     );
 
     private static Item registerItem(String name, Item item) {
