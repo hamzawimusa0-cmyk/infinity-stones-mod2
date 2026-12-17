@@ -20,6 +20,14 @@ jobs:
           distribution: 'temurin'
           cache: 'gradle'
 
+      - name: Install image processing dependency
+        if: github.ref == 'refs/heads/development-1.6.0'
+        run: python -m pip install Pillow
+
+      - name: Tighten stone texture framing
+        if: github.ref == 'refs/heads/development-1.6.0'
+        run: python .github/scripts/prepare_stone_textures.py
+
       - name: Build with Gradle
         run: gradle build --no-daemon
 
