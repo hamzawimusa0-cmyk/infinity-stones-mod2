@@ -1,4 +1,4 @@
-name: Build Fabric Mod
+name: Build Fabric Mod # texture framing enabled for 1.6.0
 
 on:
   push:
