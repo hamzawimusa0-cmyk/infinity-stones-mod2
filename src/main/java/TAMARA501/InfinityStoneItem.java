@@ -1,17 +1,20 @@
-
 package TAMARA501;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import org.joml.Vector3f;
+
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.ItemEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.particle.DustParticleEffect;
 import net.minecraft.scoreboard.Scoreboard;
 import net.minecraft.scoreboard.Team;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -60,7 +63,6 @@ public class InfinityStoneItem extends Item {
         if (!world.isClient && entity instanceof LivingEntity living) {
             applyStoneEffects(living);
         }
-
         super.inventoryTick(stack, world, entity, slot, selected);
     }
 
@@ -68,7 +70,6 @@ public class InfinityStoneItem extends Item {
         if (regeneration) {
             living.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 40, 1, true, false, true));
         }
-
         if (nohunger) {
             living.addStatusEffect(new StatusEffectInstance(StatusEffects.SATURATION, 40, 0, true, false, true));
             if (living instanceof PlayerEntity player) {
@@ -76,17 +77,53 @@ public class InfinityStoneItem extends Item {
                 player.getHungerManager().setSaturationLevel(20.0f);
             }
         }
-
         if (speed) {
             living.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 40, 1, true, false, true));
         }
-
         if (strength) {
             living.addStatusEffect(new StatusEffectInstance(StatusEffects.STRENGTH, 40, 1, true, false, true));
         }
-
         if (resistance) {
             living.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 40, 1, true, false, true));
+        }
+    }
+
+    public Formatting getGlowColor() {
+        return glowColor;
+    }
+
+    public DustParticleEffect createStoneParticle() {
+        Vector3f color = switch (glowColor) {
+            case AQUA -> new Vector3f(0.12f, 0.48f, 1.0f);
+            case YELLOW -> new Vector3f(1.0f, 0.78f, 0.08f);
+            case RED -> new Vector3f(1.0f, 0.08f, 0.12f);
+            case GREEN -> new Vector3f(0.12f, 1.0f, 0.22f);
+            case BLACK -> new Vector3f(0.28f, 0.20f, 0.38f);
+            default -> new Vector3f(1.0f, 1.0f, 1.0f);
+        };
+        return new DustParticleEffect(color, 0.85f);
+    }
+
+    private Team getOrCreateGlowTeam(Scoreboard scoreboard) {
+        String teamName = "infinity_glow_" + glowColor.name().toLowerCase();
+        Team team = scoreboard.getTeam(teamName);
+        if (team == null) {
+            team = scoreboard.addTeam(teamName);
+            team.setColor(glowColor);
+        }
+        return team;
+    }
+
+    public void applyDroppedGlow(ItemEntity itemEntity, Scoreboard scoreboard) {
+        itemEntity.setGlowing(true);
+        Team team = getOrCreateGlowTeam(scoreboard);
+        String entryName = itemEntity.getNameForScoreboard();
+        Team currentTeam = itemEntity.getScoreboardTeam();
+        if (currentTeam == null || !currentTeam.equals(team)) {
+            if (currentTeam != null && currentTeam.getName().startsWith("infinity_glow_")) {
+                scoreboard.removeScoreHolderFromTeam(entryName, currentTeam);
+            }
+            scoreboard.addScoreHolderToTeam(entryName, team);
         }
     }
 
@@ -101,14 +138,7 @@ public class InfinityStoneItem extends Item {
             PREVIOUS_TEAMS.putIfAbsent(player.getUuid(), currentTeam == null ? null : currentTeam.getName());
         }
 
-        String teamName = "infinity_glow_" + glowColor.name().toLowerCase();
-        Team glowTeam = scoreboard.getTeam(teamName);
-
-        if (glowTeam == null) {
-            glowTeam = scoreboard.addTeam(teamName);
-            glowTeam.setColor(glowColor);
-        }
-
+        Team glowTeam = getOrCreateGlowTeam(scoreboard);
         if (currentTeam == null || !currentTeam.equals(glowTeam)) {
             scoreboard.addScoreHolderToTeam(entryName, glowTeam);
         }
@@ -116,16 +146,13 @@ public class InfinityStoneItem extends Item {
 
     public static void clearInventoryGlow(ServerPlayerEntity player) {
         player.removeStatusEffect(StatusEffects.GLOWING);
-
         Scoreboard scoreboard = player.getServer().getScoreboard();
         String entryName = player.getNameForScoreboard();
         Team currentTeam = player.getScoreboardTeam();
 
         if (currentTeam != null && currentTeam.getName().startsWith("infinity_glow_")) {
             scoreboard.removeScoreHolderFromTeam(entryName, currentTeam);
-
             String previousTeamName = PREVIOUS_TEAMS.remove(player.getUuid());
-
             if (previousTeamName != null) {
                 Team previousTeam = scoreboard.getTeam(previousTeamName);
                 if (previousTeam != null) {
