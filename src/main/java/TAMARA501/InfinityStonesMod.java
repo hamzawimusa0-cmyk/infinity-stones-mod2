@@ -62,9 +62,9 @@ public class InfinityStonesMod implements ModInitializer {
                         if (entity instanceof ItemEntity itemEntity
                                 && itemEntity.getStack().getItem() instanceof InfinityStoneItem stone) {
                             stone.applyDroppedGlow(itemEntity, world.getScoreboard());
-                            world.spawnParticles(stone.createStoneParticle(),
+                            world.spawnParticles(stone.createDroppedStoneParticle(),
                                     itemEntity.getX(), itemEntity.getY() + 0.22, itemEntity.getZ(),
-                                    4, 0.16, 0.18, 0.16, 0.01);
+                                    10, 0.22, 0.24, 0.22, 0.012);
                         }
                     }
                 }
