@@ -92,7 +92,7 @@ public class InfinityStoneItem extends Item {
         return glowColor;
     }
 
-    public DustParticleEffect createStoneParticle() {
+    private DustParticleEffect createParticle(float size) {
         Vector3f color = switch (glowColor) {
             case AQUA -> new Vector3f(0.12f, 0.48f, 1.0f);
             case YELLOW -> new Vector3f(1.0f, 0.78f, 0.08f);
@@ -101,7 +101,17 @@ public class InfinityStoneItem extends Item {
             case BLACK -> new Vector3f(0.28f, 0.20f, 0.38f);
             default -> new Vector3f(1.0f, 1.0f, 1.0f);
         };
-        return new DustParticleEffect(color, 0.85f);
+        return new DustParticleEffect(color, size);
+    }
+
+    // Keep the player's particle appearance unchanged.
+    public DustParticleEffect createStoneParticle() {
+        return createParticle(0.85f);
+    }
+
+    // Dropped stones use larger, more visible particles.
+    public DustParticleEffect createDroppedStoneParticle() {
+        return createParticle(1.3f);
     }
 
     private Team getOrCreateGlowTeam(Scoreboard scoreboard) {
