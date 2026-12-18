@@ -141,7 +141,7 @@ public class InfinityStoneItem extends Item {
     public void applyInventoryGlow(ServerPlayerEntity player) {
         player.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 2, 0, true, false, true));
 
-        Scoreboard scoreboard = player.getWorld().getServer().getScoreboard();
+        Scoreboard scoreboard = player.getEntityWorld().getServer().getScoreboard();
         String entryName = player.getNameForScoreboard();
         Team currentTeam = player.getScoreboardTeam();
 
@@ -157,7 +157,7 @@ public class InfinityStoneItem extends Item {
 
     public static void clearInventoryGlow(ServerPlayerEntity player) {
         player.removeStatusEffect(StatusEffects.GLOWING);
-        Scoreboard scoreboard = player.getServer().getScoreboard();
+        Scoreboard scoreboard = player.getEntityWorld().getServer().getScoreboard();
         String entryName = player.getNameForScoreboard();
         Team currentTeam = player.getScoreboardTeam();
 
