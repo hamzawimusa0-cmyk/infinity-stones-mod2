@@ -30,7 +30,4 @@
   "suggests": {
     "modmenu": ">=17.0.1"
   },
-  "mixins": [
-    "infinity_stones.mixins.json"
-  ]
 }
