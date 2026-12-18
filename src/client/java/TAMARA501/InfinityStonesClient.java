@@ -24,7 +24,7 @@ public class InfinityStonesClient implements ClientModInitializer {
         if (particleTick < 4) return;
         particleTick = 0;
 
-        for (var entity : world.getEntities()) {
+        for (var entity : world.iterateEntities()) {
             if (entity instanceof ItemEntity itemEntity
                     && itemEntity.getStack().getItem() instanceof InfinityStoneItem stone) {
                 world.addParticle(stone.createDroppedStoneParticle(),
