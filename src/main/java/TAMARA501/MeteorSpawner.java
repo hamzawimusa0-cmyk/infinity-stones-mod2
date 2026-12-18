@@ -98,7 +98,7 @@ public class MeteorSpawner {
                 dispatcher.register(
                         CommandManager.literal("meteor")
                                 .requires(source ->
-                                        source.hasPermissionLevel(2)
+                                        CommandManager.requirePermissionLevel(CommandManager.GAMEMASTERS_CHECK)
                                 )
                                 .executes(context ->
                                         summonMeteorForSource(
@@ -341,9 +341,8 @@ public class MeteorSpawner {
         String command = "/tp " + x + " " + y + " " + z;
         Style style = Style.EMPTY
                 .withColor(Formatting.GREEN)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command))
-                .withHoverEvent(new net.minecraft.text.HoverEvent(
-                        net.minecraft.text.HoverEvent.Action.SHOW_TEXT,
+                .withClickEvent(new ClickEvent.RunCommand(command))
+                .withHoverEvent(new net.minecraft.text.HoverEvent.ShowText(
                         Text.literal("اضغط للانتقال إلى موقع النيزك")
                 ));
 
@@ -361,7 +360,7 @@ public class MeteorSpawner {
         Text subtitle = Text.literal("الإحداثيات: " + x + " " + y + " " + z);
 
         for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
-            if (player.getServerWorld() == world) {
+            if (player.getWorld() == world) {
                 player.networkHandler.sendPacket(new TitleS2CPacket(title));
                 player.networkHandler.sendPacket(new SubtitleS2CPacket(subtitle));
             }
