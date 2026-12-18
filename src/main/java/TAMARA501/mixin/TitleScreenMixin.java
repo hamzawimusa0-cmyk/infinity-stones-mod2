@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class TitleScreenMixin {
     @Inject(method = "render", at = @At("TAIL"))
     private void infinityStones$showCreatorCredit(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        String credit = "Infinity Stones - Created by Hamza Musa (Al-Tamari)";
+        String credit = "Infinity Stones - Created by Hamza Musa";
         int screenHeight = MinecraftClient.getInstance().getWindow().getScaledHeight();
 
         context.drawTextWithShadow(
