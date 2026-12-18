@@ -20,7 +20,7 @@ public abstract class TitleScreenMixin {
                 MinecraftClient.getInstance().textRenderer,
                 Text.literal(credit),
                 8,
-                screenHeight - 16,
+                screenHeight - 34,
                 0xD6D6D6
         );
     }
