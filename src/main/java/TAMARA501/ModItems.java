@@ -16,7 +16,7 @@ public class ModItems {
 
     public static final Item POWER_STONE = registerItem(
             "power_stone",
-            new InfinityStoneItem(new Item.Settings().maxCount(1), Formatting.YELLOW, Formatting.YELLOW, false, false, false, true, false)
+            new InfinityStoneItem(new Item.Settings().maxCount(1), Formatting.DARK_PURPLE, Formatting.YELLOW, false, false, false, true, false)
     );
 
     public static final Item REALITY_STONE = registerItem(
