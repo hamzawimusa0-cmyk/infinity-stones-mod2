@@ -3,10 +3,10 @@
   "id": "infinity_stones",
   "version": "${version}",
   "name": "Infinity Stones",
-  "description": "Created by Hamza Musa (Al-Tamari). Five Infinity Stones spawning via meteors, with unique abilities and visual effects.",
+  "description": "Created by Hamza Musa. Five Infinity Stones spawning via meteors, with unique abilities and visual effects.",
   "icon": "icon.png",
   "authors": [
-    "Hamza Musa (Al-Tamari)"
+    "Hamza Musa"
   ],
   "license": "MIT",
   "environment": "*",
