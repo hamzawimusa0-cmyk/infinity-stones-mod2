@@ -13,6 +13,12 @@
   "entrypoints": {
     "main": [
       "TAMARA501.InfinityStonesMod"
+    ],
+    "client": [
+      "TAMARA501.InfinityStonesClient"
+    ],
+    "modmenu": [
+      "TAMARA501.InfinityStonesModMenu"
     ]
   },
   "depends": {
@@ -20,6 +26,9 @@
     "minecraft": "~1.21.1",
     "java": ">=21",
     "fabric-api": "*"
+  },
+  "suggests": {
+    "modmenu": ">=11.0.3"
   },
   "mixins": [
     "infinity_stones.mixins.json"
