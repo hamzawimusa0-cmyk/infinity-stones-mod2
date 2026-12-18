@@ -1,7 +1,7 @@
 {
   "required": true,
   "minVersion": "0.8",
-  "refmap": "infinity_stones.refmap.json",
+  "refmap": "client-Infinity-Stones-refmap.json",
   "package": "TAMARA501.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
