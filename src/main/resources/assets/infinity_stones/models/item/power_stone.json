@@ -2,14 +2,5 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "infinity_stones:item/power_stone"
-  },
-  "display": {
-    "thirdperson_righthand": { "scale": [1.22, 1.22, 1.22] },
-    "thirdperson_lefthand": { "scale": [1.22, 1.22, 1.22] },
-    "firstperson_righthand": { "scale": [1.22, 1.22, 1.22] },
-    "firstperson_lefthand": { "scale": [1.22, 1.22, 1.22] },
-    "ground": { "scale": [1.28, 1.28, 1.28] },
-    "gui": { "scale": [1.08, 1.08, 1.08] },
-    "fixed": { "scale": [1.22, 1.22, 1.22] }
   }
 }
