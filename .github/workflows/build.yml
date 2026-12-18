@@ -1,8 +1,8 @@
-name: Build Fabric Mod # texture framing enabled for 1.7.0
+name: Build Fabric Mod
 
 on:
   push:
-    branches: [ "main", "release-1.4.0", "development-1.5.0", "development-1.6.0", "development-1.7.0" ]
+    branches: [ "main", "release-1.4.0", "development-1.5.0", "development-1.6.0", "development-1.7.0", "development-1.8.0" ]
   workflow_dispatch:
 
 jobs:
@@ -20,21 +20,13 @@ jobs:
           distribution: 'temurin'
           cache: 'gradle'
 
-      - name: Install image processing dependency
-        if: github.ref == 'refs/heads/development-1.7.0'
-        run: python -m pip install Pillow
-
-      - name: Tighten stone texture framing
-        if: github.ref == 'refs/heads/development-1.7.0'
-        run: python .github/scripts/prepare_stone_textures.py
-
       - name: Build with Gradle
         run: gradle build --no-daemon
 
       - name: Upload Mod JAR
         uses: actions/upload-artifact@v4
         with:
-          name: Infinity-Stones-development-1.7.0
+          name: Infinity-Stones-development-1.8.0
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar
