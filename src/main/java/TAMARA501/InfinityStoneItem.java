@@ -55,7 +55,7 @@ public class InfinityStoneItem extends Item {
 
     @Override
     public Text getName(ItemStack stack) {
-        return Text.translatable(this.getTranslationKey()).formatted(nameColor);
+        return Text.translatable(this.getTranslationKey()).formatted(nameColor).styled(style -> style.withBold(true));
     }
 
     @Override
@@ -95,7 +95,8 @@ public class InfinityStoneItem extends Item {
     private DustParticleEffect createParticle(float size) {
         Vector3f color = switch (glowColor) {
             case AQUA -> new Vector3f(0.12f, 0.48f, 1.0f);
-            case YELLOW -> new Vector3f(1.0f, 0.78f, 0.08f);
+            case YELLOW -> new Vector3f(0.62f, 0.12f, 1.0f);
+            case DARK_PURPLE -> new Vector3f(0.62f, 0.12f, 1.0f);
             case RED -> new Vector3f(1.0f, 0.08f, 0.12f);
             case GREEN -> new Vector3f(0.12f, 1.0f, 0.22f);
             case BLACK -> new Vector3f(0.28f, 0.20f, 0.38f);
