@@ -19,8 +19,8 @@ public abstract class TitleScreenMixin {
         context.drawTextWithShadow(
                 MinecraftClient.getInstance().textRenderer,
                 Text.literal(credit),
-                8,
-                screenHeight - 34,
+                20,
+                screenHeight - 20,
                 0xD6D6D6
         );
     }
