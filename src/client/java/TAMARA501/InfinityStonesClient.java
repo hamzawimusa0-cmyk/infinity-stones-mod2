@@ -43,7 +43,7 @@ public class InfinityStonesClient implements ClientModInitializer {
         for (ItemEntity itemEntity : world.getEntitiesByClass(
                 ItemEntity.class, client.player.getBoundingBox().expand(128.0), item -> true)) {
             if (itemEntity.getStack().getItem() instanceof InfinityStoneItem stone) {
-                world.addParticle(stone.createDroppedStoneParticle(),
+                world.addParticle(stone.createDroppedStoneParticle(), false, false,
                         itemEntity.getX(), itemEntity.getY() + 0.22, itemEntity.getZ(),
                         0.0, 0.01, 0.0);
             }
