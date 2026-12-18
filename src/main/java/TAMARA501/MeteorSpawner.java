@@ -97,9 +97,7 @@ public class MeteorSpawner {
 
                 dispatcher.register(
                         CommandManager.literal("meteor")
-                                .requires(source ->
-                                        CommandManager.requirePermissionLevel(CommandManager.GAMEMASTERS_CHECK)
-                                )
+                                .requires(CommandManager.requirePermissionLevel(CommandManager.GAMEMASTERS_CHECK))
                                 .executes(context ->
                                         summonMeteorForSource(
                                                 context.getSource(),
@@ -360,7 +358,7 @@ public class MeteorSpawner {
         Text subtitle = Text.literal("الإحداثيات: " + x + " " + y + " " + z);
 
         for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
-            if (player.getWorld() == world) {
+            if (player.getEntityWorld() == world) {
                 player.networkHandler.sendPacket(new TitleS2CPacket(title));
                 player.networkHandler.sendPacket(new SubtitleS2CPacket(subtitle));
             }
