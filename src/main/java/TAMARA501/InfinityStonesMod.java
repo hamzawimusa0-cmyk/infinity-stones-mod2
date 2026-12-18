@@ -45,12 +45,6 @@ public class InfinityStonesMod implements ModInitializer {
 
                 if (glowStone != null) {
                     glowStone.applyInventoryGlow(player);
-                    if (emitParticles) {
-                        ServerWorld world = player.getServerWorld();
-                        world.spawnParticles(glowStone.createStoneParticle(),
-                                player.getX(), player.getY() + 1.05, player.getZ(),
-                                3, 0.28, 0.32, 0.28, 0.015);
-                    }
                 } else {
                     InfinityStoneItem.clearInventoryGlow(player);
                 }
