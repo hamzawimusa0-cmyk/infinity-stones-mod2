@@ -1,5 +1,5 @@
 plugins {
-	id 'fabric-loom' version '1.9.2'
+	id 'fabric-loom' version '1.14.10'
 	id 'maven-publish'
 }
 
@@ -23,6 +23,7 @@ base {
 
 repositories {
 	maven { url = "https://maven.terraformersmc.com/releases/" }
+	maven { url = "https://api.modrinth.com/maven" }
 }
 
 dependencies {
@@ -30,7 +31,7 @@ dependencies {
 	mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-	modCompileOnly "com.terraformersmc:modmenu:11.0.3"
+	modCompileOnly "maven.modrinth:mOgUt4GM:Tyk71iSw"
 	annotationProcessor "net.fabricmc:sponge-mixin:0.15.4+mixin.0.8.7"
 }
 
