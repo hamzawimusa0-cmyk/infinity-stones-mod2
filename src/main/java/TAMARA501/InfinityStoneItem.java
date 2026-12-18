@@ -4,10 +4,11 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-import org.joml.Vector3f;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
@@ -59,11 +60,11 @@ public class InfinityStoneItem extends Item {
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, World world, Entity entity, int slot, boolean selected) {
-        if (!world.isClient && entity instanceof LivingEntity living) {
+    public void inventoryTick(ItemStack stack, ServerWorld world, Entity entity, EquipmentSlot slot) {
+        if (entity instanceof LivingEntity living) {
             applyStoneEffects(living);
         }
-        super.inventoryTick(stack, world, entity, slot, selected);
+        super.inventoryTick(stack, world, entity, slot);
     }
 
     private void applyStoneEffects(LivingEntity living) {
@@ -93,14 +94,13 @@ public class InfinityStoneItem extends Item {
     }
 
     private DustParticleEffect createParticle(float size) {
-        Vector3f color = switch (glowColor) {
-            case AQUA -> new Vector3f(0.12f, 0.48f, 1.0f);
-            case YELLOW -> new Vector3f(0.62f, 0.12f, 1.0f);
-            case DARK_PURPLE -> new Vector3f(0.62f, 0.12f, 1.0f);
-            case RED -> new Vector3f(1.0f, 0.08f, 0.12f);
-            case GREEN -> new Vector3f(0.12f, 1.0f, 0.22f);
-            case BLACK -> new Vector3f(0.28f, 0.20f, 0.38f);
-            default -> new Vector3f(1.0f, 1.0f, 1.0f);
+        int color = switch (glowColor) {
+            case AQUA -> 0x1F7AFF;
+            case YELLOW, DARK_PURPLE -> 0x9E1FFF;
+            case RED -> 0xFF1420;
+            case GREEN -> 0x1FFF38;
+            case BLACK -> 0x47335F;
+            default -> 0xFFFFFF;
         };
         return new DustParticleEffect(color, size);
     }
@@ -141,7 +141,7 @@ public class InfinityStoneItem extends Item {
     public void applyInventoryGlow(ServerPlayerEntity player) {
         player.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 2, 0, true, false, true));
 
-        Scoreboard scoreboard = player.getServer().getScoreboard();
+        Scoreboard scoreboard = player.getWorld().getServer().getScoreboard();
         String entryName = player.getNameForScoreboard();
         Team currentTeam = player.getScoreboardTeam();
 
