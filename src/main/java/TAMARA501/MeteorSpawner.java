@@ -362,13 +362,44 @@ public class MeteorSpawner {
         }
     }
 
+    private static net.minecraft.text.HoverEvent createShowTextHoverEvent(Text text) {
+        // HoverEvent changed from Action + Text to typed ShowText in later 1.21.x.
+        try {
+            Class<?> showTextClass = Class.forName("net.minecraft.text.HoverEvent$ShowText");
+            Constructor<?> constructor = showTextClass.getConstructor(Text.class);
+            return (net.minecraft.text.HoverEvent) constructor.newInstance(text);
+        } catch (ReflectiveOperationException ignored) {
+            try {
+                Class<?> actionClass = Class.forName("net.minecraft.text.HoverEvent$Action");
+                @SuppressWarnings({"rawtypes", "unchecked"})
+                Object showText = Enum.valueOf((Class<? extends Enum>) actionClass, "SHOW_TEXT");
+                Constructor<net.minecraft.text.HoverEvent> constructor =
+                        net.minecraft.text.HoverEvent.class.getConstructor(actionClass, Text.class);
+                return constructor.newInstance(showText, text);
+            } catch (ReflectiveOperationException exception) {
+                throw new IllegalStateException("No compatible show-text hover event", exception);
+            }
+        }
+    }
+
+    private static Object getPlayerWorld(ServerPlayerEntity player) {
+        // The player world accessor was renamed during the 1.21 series.
+        for (String methodName : new String[]{"getEntityWorld", "getServerWorld", "getWorld"}) {
+            try {
+                return player.getClass().getMethod(methodName).invoke(player);
+            } catch (ReflectiveOperationException ignored) {
+                // Try the next accessor supported by this Minecraft version.
+            }
+        }
+        throw new IllegalStateException("Could not access the player's world");
+    }
+
     private static Text createTeleportCoordinates(int x, int y, int z) {
         String command = "/tp " + x + " " + y + " " + z;
         Style style = Style.EMPTY
                 .withColor(Formatting.GREEN)
                 .withClickEvent(createRunCommandClickEvent(command))
-                .withHoverEvent(new net.minecraft.text.HoverEvent(
-                        net.minecraft.text.HoverEvent.Action.SHOW_TEXT,
+                .withHoverEvent(createShowTextHoverEvent(
                         Text.literal("اضغط للانتقال إلى موقع النيزك")
                 ));
 
@@ -386,7 +417,7 @@ public class MeteorSpawner {
         Text subtitle = Text.literal("الإحداثيات: " + x + " " + y + " " + z);
 
         for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
-            if (player.getServerWorld() == world) {
+            if (getPlayerWorld(player) == world) {
                 player.networkHandler.sendPacket(new TitleS2CPacket(title));
                 player.networkHandler.sendPacket(new SubtitleS2CPacket(subtitle));
             }
