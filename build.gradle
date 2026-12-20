@@ -1,5 +1,5 @@
 plugins {
-	id 'fabric-loom' version '1.9.2'
+	id 'fabric-loom' version '1.14.10'
 	id 'maven-publish'
 }
 
@@ -31,7 +31,6 @@ dependencies {
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 	modCompileOnly "com.terraformersmc:modmenu:11.0.3"
-	annotationProcessor "net.fabricmc:sponge-mixin:0.15.4+mixin.0.8.7"
 }
 
 processResources {
