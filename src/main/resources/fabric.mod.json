@@ -5,32 +5,20 @@
   "name": "Infinity Stones",
   "description": "Created by Hamza Musa. Five Infinity Stones spawning via meteors, with unique abilities and visual effects.",
   "icon": "icon.png",
-  "authors": [
-    "Hamza Musa"
-  ],
+  "authors": ["Hamza Musa"],
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
-    "main": [
-      "TAMARA501.InfinityStonesMod"
-    ],
-    "client": [
-      "TAMARA501.InfinityStonesClient"
-    ],
-    "modmenu": [
-      "TAMARA501.InfinityStonesModMenu"
-    ]
+    "main": ["TAMARA501.InfinityStonesMod"],
+    "client": ["TAMARA501.InfinityStonesClient"],
+    "modmenu": ["TAMARA501.InfinityStonesModMenu"]
   },
   "depends": {
     "fabricloader": ">=0.16.0",
-    "minecraft": "~1.21.3",
+    "minecraft": "~1.21.4",
     "java": ">=21",
     "fabric-api": "*"
   },
-  "suggests": {
-    "modmenu": ">=11.0.3"
-  },
-  "mixins": [
-    "infinity_stones.mixins.json"
-  ]
+  "suggests": {"modmenu": ">=11.0.3"},
+  "mixins": ["infinity_stones.mixins.json"]
 }
