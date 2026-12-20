@@ -1,4 +1,5 @@
 name: Build Fabric Mod
+# Rebuild after updating the 1.21.11 permission API
 
 on:
   push:
