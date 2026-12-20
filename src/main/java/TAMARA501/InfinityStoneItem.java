@@ -18,6 +18,7 @@ import net.minecraft.particle.DustParticleEffect;
 import net.minecraft.scoreboard.Scoreboard;
 import net.minecraft.scoreboard.Team;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Formatting;
 import net.minecraft.text.Text;
 
@@ -150,10 +151,33 @@ public class InfinityStoneItem extends Item {
         }
     }
 
+    private static MinecraftServer getPlayerServer(ServerPlayerEntity player) {
+        // The server accessor moved from PlayerEntity to its world in later 1.21.x.
+        try {
+            Object server = player.getClass().getMethod("getServer").invoke(player);
+            if (server instanceof MinecraftServer minecraftServer) {
+                return minecraftServer;
+            }
+        } catch (ReflectiveOperationException ignored) {
+            // Try the world-based accessor used by newer versions.
+        }
+
+        try {
+            Object world = player.getClass().getMethod("getEntityWorld").invoke(player);
+            Object server = world.getClass().getMethod("getServer").invoke(world);
+            if (server instanceof MinecraftServer minecraftServer) {
+                return minecraftServer;
+            }
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException("Could not access the player's server", exception);
+        }
+        throw new IllegalStateException("Player server accessor returned no server");
+    }
+
     public void applyInventoryGlow(ServerPlayerEntity player) {
         player.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 2, 0, true, false, true));
 
-        Scoreboard scoreboard = player.getServer().getScoreboard();
+        Scoreboard scoreboard = getPlayerServer(player).getScoreboard();
         String entryName = player.getNameForScoreboard();
         Team currentTeam = player.getScoreboardTeam();
 
