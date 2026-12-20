@@ -28,6 +28,15 @@ public class InfinityStonesMod implements ModInitializer {
             for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
                 InfinityStoneItem glowStone = null;
 
+                // Apply stone abilities from a shared tick path, avoiding
+                // inventoryTick signature differences between 1.21.x versions.
+                for (int slot = 0; slot < player.getInventory().size(); slot++) {
+                    ItemStack stack = player.getInventory().getStack(slot);
+                    if (!stack.isEmpty() && stack.getItem() instanceof InfinityStoneItem stone) {
+                        stone.applyStoneEffects(player);
+                    }
+                }
+
                 // Main inventory only: slots 9 through 35, not hotbar or hands.
                 for (int slot = 9; slot <= 35; slot++) {
                     ItemStack stack = player.getInventory().getStack(slot);
