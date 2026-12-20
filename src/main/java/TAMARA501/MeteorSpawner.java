@@ -38,6 +38,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 public class MeteorSpawner {
@@ -99,9 +100,7 @@ public class MeteorSpawner {
 
                 dispatcher.register(
                         CommandManager.literal("meteor")
-                                .requires(source ->
-                                        source.hasPermissionLevel(2)
-                                )
+                                .requires(MeteorSpawner::hasMeteorPermission)
                                 .executes(context ->
                                         summonMeteorForSource(
                                                 context.getSource(),
@@ -126,6 +125,59 @@ public class MeteorSpawner {
                                 )
                 )
         );
+    }
+
+    /**
+     * Supports both the legacy permission-level API and the 1.21.11
+     * permission predicate API without linking directly to either newer
+     * or removed Minecraft methods.
+     */
+    private static boolean hasMeteorPermission(ServerCommandSource source) {
+        try {
+            Method legacyCheck = ServerCommandSource.class.getMethod(
+                    "hasPermissionLevel",
+                    int.class
+            );
+            return Boolean.TRUE.equals(legacyCheck.invoke(source, 2));
+        } catch (NoSuchMethodException legacyApiMissing) {
+            try {
+                Class<?> permissionCheckClass = Class.forName(
+                        "net.minecraft.command.permission.PermissionCheck"
+                );
+                Field gamemasterCheck = CommandManager.class.getField(
+                        "GAMEMASTERS_CHECK"
+                );
+                Object check = gamemasterCheck.get(null);
+
+                Method factory = CommandManager.class.getMethod(
+                        "requirePermissionLevel",
+                        permissionCheckClass
+                );
+                Object predicate = factory.invoke(null, check);
+
+                for (Method method : predicate.getClass().getMethods()) {
+                    if (method.getName().equals("test")
+                            && method.getParameterCount() == 1
+                            && method.getParameterTypes()[0].isAssignableFrom(source.getClass())) {
+                        return Boolean.TRUE.equals(method.invoke(predicate, source));
+                    }
+                }
+
+                throw new NoSuchMethodException(
+                        "Permission predicate has no compatible test method"
+                );
+            } catch (ReflectiveOperationException exception) {
+                throw new IllegalStateException(
+                        "Could not verify meteor command permissions",
+                        exception
+                );
+            }
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException(
+                    "Could not verify legacy meteor command permissions",
+                    exception
+            );
+        }
     }
 
     private static int summonMeteorForSource(
