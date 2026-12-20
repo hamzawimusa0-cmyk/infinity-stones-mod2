@@ -2,7 +2,7 @@ name: Build Fabric Mod
 
 on:
   push:
-    branches: [ "main", "release-1.4.0", "development-1.5.0", "development-1.6.0", "development-1.7.0", "development-1.8.0", "development-1.9.0-universal-1.21" ]
+    branches: [ "main", "release-1.4.0", "development-1.5.0", "development-1.6.0", "development-1.7.0", "development-1.8.0", "development-1.9.0-universal-1.21", "universal-test-1.21.1-1.21.11" ]
   workflow_dispatch:
 
 jobs:
@@ -27,6 +27,11 @@ jobs:
       - name: Tighten stone texture framing
         if: github.ref == 'refs/heads/development-1.8.0'
         run: python .github/scripts/prepare_stone_textures.py
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.2.1'
 
       - name: Build with Gradle
         run: gradle build --no-daemon
