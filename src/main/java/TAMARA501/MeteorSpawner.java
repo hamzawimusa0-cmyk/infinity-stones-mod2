@@ -37,6 +37,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
 
 public class MeteorSpawner {
 
@@ -337,11 +339,31 @@ public class MeteorSpawner {
         return null;
     }
 
+    private static ClickEvent createRunCommandClickEvent(String command) {
+        // ClickEvent constructors changed in later Minecraft 1.21.x versions.
+        try {
+            Class<?> runCommandClass = Class.forName(
+                    "net.minecraft.text.ClickEvent$RunCommand"
+            );
+            Constructor<?> constructor = runCommandClass.getConstructor(String.class);
+            return (ClickEvent) constructor.newInstance(command);
+        } catch (ReflectiveOperationException ignored) {
+            try {
+                Constructor<ClickEvent> constructor = ClickEvent.class.getConstructor(
+                        ClickEvent.Action.class, String.class
+                );
+                return constructor.newInstance(ClickEvent.Action.RUN_COMMAND, command);
+            } catch (ReflectiveOperationException exception) {
+                throw new IllegalStateException("No compatible run-command click event", exception);
+            }
+        }
+    }
+
     private static Text createTeleportCoordinates(int x, int y, int z) {
         String command = "/tp " + x + " " + y + " " + z;
         Style style = Style.EMPTY
                 .withColor(Formatting.GREEN)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command))
+                .withClickEvent(createRunCommandClickEvent(command))
                 .withHoverEvent(new net.minecraft.text.HoverEvent(
                         net.minecraft.text.HoverEvent.Action.SHOW_TEXT,
                         Text.literal("اضغط للانتقال إلى موقع النيزك")
