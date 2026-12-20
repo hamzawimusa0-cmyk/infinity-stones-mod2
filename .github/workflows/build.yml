@@ -2,7 +2,7 @@ name: Build Fabric Mod
 
 on:
   push:
-    branches: [ "main", "release-1.4.0", "development-1.5.0", "development-1.6.0", "development-1.7.0", "development-1.8.0" ]
+    branches: [ "main", "release-1.4.0", "development-1.5.0", "development-1.6.0", "development-1.7.0", "development-1.8.0", "development-1.9.0-universal-1.21" ]
   workflow_dispatch:
 
 jobs:
@@ -34,7 +34,7 @@ jobs:
       - name: Upload Mod JAR
         uses: actions/upload-artifact@v4
         with:
-          name: Infinity-Stones-development-1.8.0
+          name: Infinity-Stones-${{ github.ref_name }}
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar
