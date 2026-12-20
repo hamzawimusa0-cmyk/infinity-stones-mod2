@@ -349,10 +349,13 @@ public class MeteorSpawner {
             return (ClickEvent) constructor.newInstance(command);
         } catch (ReflectiveOperationException ignored) {
             try {
+                Class<?> actionClass = Class.forName("net.minecraft.text.ClickEvent$Action");
+                @SuppressWarnings({"rawtypes", "unchecked"})
+                Object runCommand = Enum.valueOf((Class<? extends Enum>) actionClass, "RUN_COMMAND");
                 Constructor<ClickEvent> constructor = ClickEvent.class.getConstructor(
-                        ClickEvent.Action.class, String.class
+                        actionClass, String.class
                 );
-                return constructor.newInstance(ClickEvent.Action.RUN_COMMAND, command);
+                return constructor.newInstance(runCommand, command);
             } catch (ReflectiveOperationException exception) {
                 throw new IllegalStateException("No compatible run-command click event", exception);
             }
