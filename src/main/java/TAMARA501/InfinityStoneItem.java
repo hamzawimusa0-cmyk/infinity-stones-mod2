@@ -6,7 +6,6 @@ import java.util.UUID;
 
 import org.joml.Vector3f;
 
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
@@ -20,7 +19,6 @@ import net.minecraft.scoreboard.Team;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Formatting;
 import net.minecraft.text.Text;
-import net.minecraft.world.World;
 
 public class InfinityStoneItem extends Item {
     private static final Map<UUID, String> PREVIOUS_TEAMS = new HashMap<>();
@@ -58,15 +56,9 @@ public class InfinityStoneItem extends Item {
         return Text.translatable(this.getTranslationKey()).formatted(nameColor).styled(style -> style.withBold(true));
     }
 
-    @Override
-    public void inventoryTick(ItemStack stack, World world, Entity entity, int slot, boolean selected) {
-        if (!world.isClient && entity instanceof LivingEntity living) {
-            applyStoneEffects(living);
-        }
-        super.inventoryTick(stack, world, entity, slot, selected);
-    }
-
-    private void applyStoneEffects(LivingEntity living) {
+    // Called from the common server tick handler to avoid version-specific
+    // Item.inventoryTick signatures across Minecraft 1.21.x.
+    public void applyStoneEffects(LivingEntity living) {
         if (regeneration) {
             living.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 40, 1, true, false, true));
         }
