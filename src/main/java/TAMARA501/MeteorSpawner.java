@@ -99,8 +99,10 @@ public class MeteorSpawner {
 
                 dispatcher.register(
                         CommandManager.literal("meteor")
-                                .requires(source ->
-                                        source.hasPermissionLevel(2)
+                                .requires(
+                                        CommandManager.requirePermissionLevel(
+                                                CommandManager.GAMEMASTERS_CHECK
+                                        )
                                 )
                                 .executes(context ->
                                         summonMeteorForSource(
