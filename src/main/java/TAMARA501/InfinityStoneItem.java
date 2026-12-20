@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.joml.Vector3f;
+import net.minecraft.particle.ParticleEffect;
 
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -84,7 +85,7 @@ public class InfinityStoneItem extends Item {
         return glowColor;
     }
 
-    private DustParticleEffect createParticle(float size) {
+    private ParticleEffect createParticle(float size) {
         Vector3f color = switch (glowColor) {
             case AQUA -> new Vector3f(0.12f, 0.48f, 1.0f);
             case YELLOW -> new Vector3f(0.62f, 0.12f, 1.0f);
@@ -94,16 +95,35 @@ public class InfinityStoneItem extends Item {
             case BLACK -> new Vector3f(0.28f, 0.20f, 0.38f);
             default -> new Vector3f(1.0f, 1.0f, 1.0f);
         };
-        return new DustParticleEffect(color, size);
+
+        // DustParticleEffect changed its color parameter from Vector3f to
+        // packed RGB int in later 1.21.x releases. Resolve either constructor.
+        try {
+            for (var constructor : DustParticleEffect.class.getConstructors()) {
+                Class<?>[] types = constructor.getParameterTypes();
+                if (types.length == 2 && types[0] == Vector3f.class) {
+                    return (ParticleEffect) constructor.newInstance(color, size);
+                }
+                if (types.length == 2 && types[0] == int.class) {
+                    int rgb = ((int) (color.x * 255) << 16)
+                            | ((int) (color.y * 255) << 8)
+                            | (int) (color.z * 255);
+                    return (ParticleEffect) constructor.newInstance(rgb, size);
+                }
+            }
+            throw new NoSuchMethodException("No compatible DustParticleEffect constructor");
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException("Could not create stone particle", exception);
+        }
     }
 
     // Keep the player's particle appearance unchanged.
-    public DustParticleEffect createStoneParticle() {
+    public ParticleEffect createStoneParticle() {
         return createParticle(0.85f);
     }
 
     // Dropped stones use larger, more visible particles.
-    public DustParticleEffect createDroppedStoneParticle() {
+    public ParticleEffect createDroppedStoneParticle() {
         return createParticle(1.3f);
     }
 
